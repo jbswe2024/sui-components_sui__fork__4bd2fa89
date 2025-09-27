@@ -48,7 +48,8 @@ describe('EntryPointFactory', () => {
 
     it('should be able to import a single UseCase factory', async () => {
       const useCases = {
-        use_case_from_single_factory_use_case: () => import('./fixtures/factoryWithSingleUseCase.js')
+        use_case_from_single_factory_use_case: () =>
+          import('./fixtures/factoryWithSingleUseCase.js')
       }
       const EntryPoint = EntryPointFactory({config, useCases})
       const domain = new EntryPoint()
@@ -63,7 +64,8 @@ describe('EntryPointFactory', () => {
 
     it('should be able to subscribe to useCase execution', done => {
       const useCases = {
-        use_case_from_single_factory_use_case: () => import('./fixtures/factoryWithSingleUseCase.js')
+        use_case_from_single_factory_use_case: () =>
+          import('./fixtures/factoryWithSingleUseCase.js')
       }
       const EntryPoint = EntryPointFactory({config, useCases})
       const domain = new EntryPoint()
@@ -78,20 +80,38 @@ describe('EntryPointFactory', () => {
       domain.get('use_case_from_single_factory_use_case').execute({foo: 'bar'})
     })
 
-    it('should be able to unsubscribe to useCase subscription', done => {
-      let callCount = 0
+    it('should be able to mock a response', async () => {
+      const spy = sinon.spy()
       const useCases = {
-        use_case_from_single_factory_use_case: () => import('./fixtures/factoryWithSingleUseCase.js')
+        get_products: () =>
+          Promise.resolve({
+            default: () => ({execute: spy})
+          })
       }
       const EntryPoint = EntryPointFactory({config, useCases})
       const domain = new EntryPoint()
 
-      const {unsubscribe} = domain.get('use_case_from_single_factory_use_case').subscribe(({error, result, params}) => {
-        expect(error).to.be.null
-        expect(params).to.deep.equal({foo: 'bar'})
-        expect(result).to.be.true
-        callCount++
-      })
+      await domain.get('get_products').execute({foo: 'bar'})
+      expect(spy.called).to.be.true
+    })
+
+    it('should be able to unsubscribe to useCase subscription', done => {
+      let callCount = 0
+      const useCases = {
+        use_case_from_single_factory_use_case: () =>
+          import('./fixtures/factoryWithSingleUseCase.js')
+      }
+      const EntryPoint = EntryPointFactory({config, useCases})
+      const domain = new EntryPoint()
+
+      const {unsubscribe} = domain
+        .get('use_case_from_single_factory_use_case')
+        .subscribe(({error, result, params}) => {
+          expect(error).to.be.null
+          expect(params).to.deep.equal({foo: 'bar'})
+          expect(result).to.be.true
+          callCount++
+        })
 
       domain
         .get('use_case_from_single_factory_use_case')
